@@ -1,4 +1,5 @@
 export type Trigger =
+    | 'moment'
     | 'memory'
     | 'song'
     | 'place'
@@ -11,6 +12,7 @@ export type Trigger =
     | 'random wave';
 
 export const TRIGGERS: Trigger[] = [
+    'moment',
     'memory',
     'song',
     'place',
