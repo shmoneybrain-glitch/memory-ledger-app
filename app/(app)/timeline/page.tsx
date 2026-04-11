@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { Entry } from '@/lib/types';
 import TimelineClient from './TimelineClient';
 import LoadError from '@/components/LoadError';
+import { withMediaUrls } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,7 @@ export default async function TimelinePage() {
         return <LoadError detail={error.message} />;
     }
 
-    const entries: Entry[] = (data as Entry[]) ?? [];
+    const raw: Entry[] = (data as Entry[]) ?? [];
+    const entries = await withMediaUrls(supabase, raw);
     return <TimelineClient entries={entries} />;
 }

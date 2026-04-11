@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { Entry } from '@/lib/types';
 import VaultChamber from '@/components/VaultChamber';
 import LoadError from '@/components/LoadError';
+import { withMediaUrls } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,8 @@ export default async function VaultPage() {
         );
     }
 
-    const entries: Entry[] = (data as Entry[]) ?? [];
+    const raw: Entry[] = (data as Entry[]) ?? [];
+    const entries = await withMediaUrls(supabase, raw);
     return (
         <div className="space-y-5">
             <div className="label-mark text-center">the apothecary vault</div>

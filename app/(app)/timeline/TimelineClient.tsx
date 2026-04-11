@@ -1,11 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { Entry } from '@/lib/types';
 import { TRIGGERS } from '@/lib/types';
-import EntryCard from '@/components/EntryCard';
+import EntryCard, { type EntryWithMedia } from '@/components/EntryCard';
 
-export default function TimelineClient({ entries }: { entries: Entry[] }) {
+export default function TimelineClient({ entries }: { entries: EntryWithMedia[] }) {
     const [q, setQ] = useState('');
     const [trigger, setTrigger] = useState<string>('');
 

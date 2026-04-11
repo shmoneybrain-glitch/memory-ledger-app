@@ -3,6 +3,7 @@ import type { Entry } from '@/lib/types';
 import EntryCard from '@/components/EntryCard';
 import LedgerClient from './LedgerClient';
 import LoadError from '@/components/LoadError';
+import { withMediaUrls } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,8 @@ export default async function LedgerPage() {
         return <LoadError detail={error.message} />;
     }
 
-    const list: Entry[] = (data as Entry[]) ?? [];
+    const raw: Entry[] = (data as Entry[]) ?? [];
+    const list = await withMediaUrls(supabase, raw);
     const total = list.length;
 
     const now = new Date();

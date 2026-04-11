@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import type { Entry } from '@/lib/types';
 import Bottle from './Bottle';
 import { intensityLabel } from '@/lib/intensity';
+import type { EntryWithMedia } from './EntryCard';
 
-export default function VaultChamber({ entries }: { entries: Entry[] }) {
-    const [selected, setSelected] = useState<Entry | null>(null);
+export default function VaultChamber({ entries }: { entries: EntryWithMedia[] }) {
+    const [selected, setSelected] = useState<EntryWithMedia | null>(null);
 
     return (
         <div>
@@ -54,6 +54,37 @@ export default function VaultChamber({ entries }: { entries: Entry[] }) {
                         </div>
                         {selected.note && (
                             <p className="mb-4 whitespace-pre-wrap">{selected.note}</p>
+                        )}
+                        {selected.media_url && selected.media_kind === 'photo' && (
+                            <div
+                                className="mb-4 overflow-hidden rounded-sm"
+                                style={{ border: '1px solid var(--border)' }}
+                            >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src={selected.media_url}
+                                    alt={selected.photo_name || 'attached photo'}
+                                    style={{ display: 'block', width: '100%', height: 'auto' }}
+                                />
+                            </div>
+                        )}
+                        {selected.media_url && selected.media_kind === 'video' && (
+                            <video
+                                src={selected.media_url}
+                                controls
+                                preload="metadata"
+                                className="mb-4"
+                                style={{ width: '100%', borderRadius: 2, border: '1px solid var(--border)' }}
+                            />
+                        )}
+                        {selected.media_url && selected.media_kind === 'audio' && (
+                            <audio
+                                src={selected.media_url}
+                                controls
+                                preload="metadata"
+                                className="mb-4"
+                                style={{ width: '100%' }}
+                            />
                         )}
                         <div className="text-xs" style={{ color: 'var(--accent-glow)' }}>
                             {intensityLabel(selected.intensity)}
