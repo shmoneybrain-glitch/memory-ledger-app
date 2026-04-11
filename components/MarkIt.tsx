@@ -39,28 +39,14 @@ export default function MarkIt() {
         setBusy(true);
         const supabase = createClient();
         try {
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
-            if (!user) throw new Error('Not signed in');
-
-            const { data: maxRow } = await supabase
-                .from('entries')
-                .select('tally_number')
-                .eq('user_id', user.id)
-                .order('tally_number', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-            const nextTally = (maxRow?.tally_number ?? 0) + 1;
-
-            const { error: insertErr } = await supabase.from('entries').insert({
-                user_id: user.id,
-                tally_number: nextTally,
-                note: '',
-                trigger: 'moment',
-                intensity,
+            // Atomic create via RPC — tally numbering is serialized inside
+            // the function with a per-user advisory lock.
+            const { error: rpcErr } = await supabase.rpc('create_entry', {
+                p_note: '',
+                p_trigger: 'moment',
+                p_intensity: intensity,
             });
-            if (insertErr) throw insertErr;
+            if (rpcErr) throw new Error(rpcErr.message);
 
             setOpen(false);
             showToast('Logged');

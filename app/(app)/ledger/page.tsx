@@ -2,15 +2,22 @@ import { createClient } from '@/lib/supabase/server';
 import type { Entry } from '@/lib/types';
 import EntryCard from '@/components/EntryCard';
 import LedgerClient from './LedgerClient';
+import LoadError from '@/components/LoadError';
+
+export const dynamic = 'force-dynamic';
 
 export default async function LedgerPage() {
     const supabase = await createClient();
-    const { data: entries = [] } = await supabase
+    const { data, error } = await supabase
         .from('entries')
         .select('*')
         .order('created_at_iso', { ascending: false });
 
-    const list: Entry[] = (entries as Entry[]) ?? [];
+    if (error) {
+        return <LoadError detail={error.message} />;
+    }
+
+    const list: Entry[] = (data as Entry[]) ?? [];
     const total = list.length;
 
     const now = new Date();

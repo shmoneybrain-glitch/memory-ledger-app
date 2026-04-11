@@ -1,12 +1,19 @@
 import { createClient } from '@/lib/supabase/server';
 import type { Entry } from '@/lib/types';
+import LoadError from '@/components/LoadError';
+
+export const dynamic = 'force-dynamic';
 
 export default async function ObservatoryPage() {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('entries')
         .select('*')
         .order('created_at_iso', { ascending: false });
+
+    if (error) {
+        return <LoadError title="The observatory could not load" detail={error.message} />;
+    }
 
     const entries: Entry[] = (data as Entry[]) ?? [];
     const total = entries.length;

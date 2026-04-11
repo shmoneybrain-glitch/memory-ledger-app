@@ -38,7 +38,7 @@ export default function LoginPage() {
                     router.push('/ledger');
                     router.refresh();
                 } else {
-                    setMsg('Account created. You can sign in now.');
+                    setMsg('Check your email to confirm your account.');
                     setMode('signin');
                 }
             } else if (mode === 'forgot') {
@@ -49,6 +49,25 @@ export default function LoginPage() {
             }
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Something went wrong');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function resendConfirmation() {
+        if (!email) {
+            setError('Enter your email above first.');
+            return;
+        }
+        clearMessages();
+        setBusy(true);
+        const supabase = createClient();
+        try {
+            const { error } = await supabase.auth.resend({ type: 'signup', email });
+            if (error) throw error;
+            setMsg('Confirmation email sent. Check your inbox.');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Could not resend');
         } finally {
             setBusy(false);
         }
@@ -105,15 +124,27 @@ export default function LoginPage() {
 
                 <div className="mt-6 text-center space-y-3">
                     {mode === 'signin' && (
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => { setMode('forgot'); clearMessages(); }}
-                                className="text-[10px] text-[var(--text-faint)] hover:text-[var(--accent)] tracking-wider uppercase"
-                            >
-                                Forgot password?
-                            </button>
-                        </div>
+                        <>
+                            <div>
+                                <button
+                                    type="button"
+                                    onClick={() => { setMode('forgot'); clearMessages(); }}
+                                    className="text-[10px] text-[var(--text-faint)] hover:text-[var(--accent)] tracking-wider uppercase"
+                                >
+                                    Forgot password?
+                                </button>
+                            </div>
+                            <div>
+                                <button
+                                    type="button"
+                                    onClick={resendConfirmation}
+                                    disabled={busy}
+                                    className="text-[10px] text-[var(--text-faint)] hover:text-[var(--accent)] tracking-wider uppercase"
+                                >
+                                    Resend confirmation email
+                                </button>
+                            </div>
+                        </>
                     )}
                     <div>
                         <button

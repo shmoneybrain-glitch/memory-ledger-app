@@ -43,6 +43,57 @@ create policy "Users can delete their own entries"
     on public.entries for delete
     using (auth.uid() = user_id);
 
+-- Atomic entry creation: serializes per-user via advisory lock so concurrent
+-- inserts can never collide on tally_number. Returns the inserted row.
+-- Called via supabase.rpc('create_entry', { ... }) from the client.
+create or replace function public.create_entry(
+    p_note text,
+    p_trigger text,
+    p_intensity int,
+    p_photo_path text default null,
+    p_photo_name text default null,
+    p_video_path text default null,
+    p_video_name text default null,
+    p_audio_path text default null,
+    p_audio_name text default null,
+    p_audio_recorded boolean default false
+)
+returns public.entries
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+    v_user uuid := auth.uid();
+    v_next int;
+    v_entry public.entries;
+begin
+    if v_user is null then
+        raise exception 'not authenticated';
+    end if;
+    if p_intensity is null or p_intensity < 1 or p_intensity > 10 then
+        raise exception 'intensity must be between 1 and 10';
+    end if;
+    perform pg_advisory_xact_lock(hashtext(v_user::text));
+    select coalesce(max(tally_number), 0) + 1 into v_next
+    from public.entries
+    where user_id = v_user;
+    insert into public.entries (
+        user_id, tally_number, note, trigger, intensity,
+        photo_path, photo_name, video_path, video_name,
+        audio_path, audio_name, audio_recorded
+    ) values (
+        v_user, v_next, coalesce(p_note,''), coalesce(p_trigger,''), p_intensity,
+        p_photo_path, p_photo_name, p_video_path, p_video_name,
+        p_audio_path, p_audio_name, coalesce(p_audio_recorded, false)
+    )
+    returning * into v_entry;
+    return v_entry;
+end;
+$func$;
+
+grant execute on function public.create_entry(text, text, int, text, text, text, text, text, text, boolean) to authenticated;
+
 -- Storage bucket for user media (run after creating 'memory-media' bucket in dashboard)
 -- Bucket name: memory-media
 -- Path convention: {user_id}/{entry_id}/{filename}
